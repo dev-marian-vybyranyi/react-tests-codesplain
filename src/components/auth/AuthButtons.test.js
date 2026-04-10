@@ -3,6 +3,15 @@ import { MemoryRouter } from 'react-router-dom';
 import { createServer } from '../../test/server';
 import AuthButtons from './AuthButtons';
 
+async function renderComponent() {
+  render(
+    <MemoryRouter>
+      <AuthButtons />
+    </MemoryRouter>
+  );
+  await screen.findAllByRole('link');
+}
+
 describe('when user is not signed in', () => {
   createServer([
     {
@@ -13,28 +22,29 @@ describe('when user is not signed in', () => {
     },
   ]);
 
-  test('when user is not signed in, sign in and sign up are visible', async () => {
-    console.log('Test 1');
-  });
-  test('when user is not signed in, sign out is not visible', async () => {
-    console.log('Test 2');
-  });
-});
+  test('sign in and sign up are visible', async () => {
+    await renderComponent();
 
-describe('when user is signed in', () => {
-  createServer([
-    {
-      path: '/api/user',
-      res: () => {
-        return { user: { id: 3, email: 'asdf@asdf.com' } };
-      },
-    },
-  ]);
+    const signInButton = screen.getByRole('link', {
+      name: /sign in/i,
+    });
+    const signUpButton = screen.getByRole('link', {
+      name: /sign up/i,
+    });
 
-  test('when user is signed in, sign in and sign up are not visible', async () => {
-    console.log('Test 3');
+    expect(signInButton).toBeInTheDocument();
+    expect(signInButton).toHaveAttribute('href', '/signin');
+    expect(signUpButton).toBeInTheDocument();
+    expect(signUpButton).toHaveAttribute('href', '/signup');
   });
-  test('when user is signed in, sign out is visible', async () => {
-    console.log('Test 4');
+
+  test('sign out is not visible', async () => {
+    await renderComponent();
+
+    const signOutButton = screen.queryByRole('link', {
+      name: /sign out/i,
+    });
+
+    expect(signOutButton).not.toBeInTheDocument();
   });
 });
